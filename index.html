@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a001a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="A free two-player online Snake Ludo (snakes and ladders). Race to square 100, climb ladders, dodge snakes, roll a 6 to go again.">
+<title>Snake Ludo · two-player online game</title>
+<style>
+:root{
+  --bg:#1a001a; --bg2:#3d004d; --pink:#FF69B4; --pink-l:#FFB6C1;
+  --text:#FFD6E8; --muted:#c98fb3; --card:rgba(45,0,45,.78);
+  --paper:#fffdf3; --ink:#22301f; --c1:#f4efd8; --c2:#d9e6b8;
+  --p1:#d6402f; --p2:#2a6fd1; --snake:#7a2fa0; --lad:#a8741a;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:radial-gradient(circle at 50% 0%, var(--bg2) 0%, var(--bg) 62%);
+  color:var(--text); min-height:100vh; min-height:100dvh;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+[hidden]{display:none!important}
+a{color:var(--pink-l)}
+main{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(34px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.back{color:var(--pink-l);text-decoration:none;font-size:13px;opacity:.9;white-space:nowrap}
+.back:active{opacity:.6}
+.title{font-weight:800;letter-spacing:.4px;margin-left:auto;color:#fff}
+.leave{font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--pink-l);background:rgba(255,105,180,.12);border:1px solid rgba(255,105,180,.35);border-radius:999px;padding:7px 12px;cursor:pointer;margin-left:8px}
+.leave:active{opacity:.6}
+.panel{background:var(--card);border:1px solid rgba(255,105,180,.25);border-radius:20px;padding:22px 20px;box-shadow:0 18px 50px rgba(0,0,0,.28);backdrop-filter:blur(12px)}
+.eyebrow{font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:var(--pink);margin:0 0 8px}
+h1{font-size:clamp(24px,7vw,32px);line-height:1.12;margin:0 0 10px;color:#fff}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 8px}
+.small{font-size:12px;color:var(--muted)}
+.msg{min-height:1.4em;font-size:13px;color:var(--pink-l);margin:14px 0 0}
+.waitdots{display:flex;gap:6px;margin:18px 0 4px}
+.waitdots span{width:7px;height:7px;border-radius:50%;background:var(--pink);animation:blink 1.2s infinite}
+.waitdots span:nth-child(2){animation-delay:.18s}
+.waitdots span:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid transparent;padding:11px 15px;transition:transform .12s,opacity .2s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+.primary{background:var(--pink);color:#2a001f;font-weight:800}
+.secondary{background:rgba(255,105,180,.16);border-color:rgba(255,105,180,.45);color:var(--text);font-weight:700}
+.ghost{background:transparent;border-color:rgba(255,255,255,.18);color:var(--text);font-weight:600}
+.players{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.pcard{flex:1;display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);min-width:0}
+.pcard.on{border-color:var(--pink);background:rgba(255,105,180,.13);box-shadow:0 0 22px rgba(255,105,180,.12)}
+.pcard b{display:block;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard small{display:block;font-size:11px;color:var(--muted)}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid #fff8}
+.d1{background:var(--p1)}.d2{background:var(--p2)}
+.turnbadge{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--pink);text-align:center;min-width:64px}
+#board{position:relative;width:100%;aspect-ratio:1;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--paper);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+#grid{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);width:100%;height:100%}
+.cell{font-size:clamp(8px,2.2vw,12px);padding:2px 3px;opacity:.75;color:var(--ink)}
+#svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tok{position:absolute;width:5.6%;aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 8px #0008;transition:left .16s ease,top .16s ease;transform:translate(-50%,-50%);z-index:3}
+#t1{background:var(--p1)}#t2{background:var(--p2)}
+.controls{display:flex;gap:8px;margin-top:12px;align-items:stretch}
+.controls .primary{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;padding:14px}
+.controls .ghost{flex:none;padding:12px 14px}
+#die{font-size:22px;font-weight:800;line-height:1;min-width:1.2em;text-align:center}
+#msg{margin:12px 0 0;min-height:2.8em;text-align:center;font-size:14px;color:var(--text)}
+.log{margin-top:14px;font-size:12px;color:var(--muted)}
+.log summary{cursor:pointer;color:var(--pink-l)}
+.log div{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b002b;color:#fff;border:1px solid rgba(255,105,180,.45);padding:11px 16px;border-radius:999px;font-size:13px;z-index:90;box-shadow:0 10px 30px #0008;max-width:90vw;text-align:center}
+.howto{margin:16px 0 0;font-size:12.5px;color:var(--muted);line-height:1.55;border-top:1px solid rgba(255,105,180,.18);padding-top:12px}
+.howto summary{cursor:pointer;color:var(--pink-l);font-weight:700;font-size:12px;letter-spacing:.4px;text-transform:uppercase}
+.howto ol{margin:10px 0 0;padding-left:20px}
+.howto li{margin:0 0 7px}
+.howto b{color:#fff}
+.howto .tip{margin:10px 0 0;font-style:italic;opacity:.85}
+@media(max-width:380px){.pcard{padding:8px}.turnbadge{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="back" href="./">🐍 Snake Ludo</a>
+    <div class="title" aria-hidden="true"></div>
+    <button id="leave" class="leave" hidden>Leave</button>
+  </div>
+
+  <section id="waiting" class="panel" hidden>
+    <p class="eyebrow">Two players · one shared room</p>
+    <h1 id="wait-title">You're in.</h1>
+    <p class="sub" id="wait-text">Joining…</p>
+    <div class="waitdots"><span></span><span></span><span></span></div>
+    <p class="small" id="wait-hint">Open this same page on the other device. The board starts as soon as both players are in — no code, no sign-up.</p>
+    <div class="row-actions">
+      <button id="retry" class="secondary">Try again</button>
+      <button id="leave-wait" class="ghost">Leave</button>
+    </div>
+    <p id="wait-msg" class="msg" aria-live="polite"></p>
+    <details class="howto" open>
+      <summary>How to play</summary>
+      <ol>
+        <li><b>Open this link on two devices.</b> When the second player joins, the board appears on both screens.</li>
+        <li><b>Take turns rolling.</b> Tap <b>Roll</b> on your turn and your token moves that many squares.</li>
+        <li><b>Ladders climb, snakes slide.</b> Landing at the foot of a ladder takes you up; landing on a snake's head drops you down.</li>
+        <li><b>Roll a 6 to go again.</b></li>
+        <li><b>Win by landing exactly on 100.</b> If the roll would overshoot, you stay put and pass the turn.</li>
+      </ol>
+      <p class="tip">Tip: testing alone? Open the page in a normal window and a private window — you play both colours.</p>
+    </details>
+  </section>
+
+  <section id="game" hidden>
+    <div class="players">
+      <div class="pcard" id="p1"><span class="dot d1"></span><div><b id="n1">Player 1</b><small id="s1">Start</small></div></div>
+      <div class="turnbadge" id="turnbadge">waiting</div>
+      <div class="pcard" id="p2"><span class="dot d2"></span><div><b id="n2">Player 2</b><small id="s2">Start</small></div></div>
+    </div>
+    <div id="board"><div id="grid"></div><svg id="svg" viewBox="0 0 100 100"></svg><div class="tok" id="t1"></div><div class="tok" id="t2"></div></div>
+    <div class="controls">
+      <button id="roll" class="primary" disabled>Roll <span id="die">•</span></button>
+      <button id="reset" class="ghost" hidden>New game</button>
+    </div>
+    <p id="msg" aria-live="polite">Waiting…</p>
+    <details class="log"><summary>Game log</summary><div id="log"></div></details>
+    <details class="howto">
+      <summary>Rules &amp; controls</summary>
+      <ol>
+        <li>Tap <b>Roll</b> when it's your turn. The button is disabled while you wait.</li>
+        <li>Land on a ladder foot to climb; land on a snake head to slide down.</li>
+        <li>A <b>6</b> gives you another roll.</li>
+        <li>You must land <b>exactly</b> on 100 to win. Overshooting keeps you in place.</li>
+      </ol>
+    </details>
+  </section>
+</main>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const SNAKES = {16:6,47:26,49:11,56:53,62:19,64:60,87:24,93:73,95:75,98:78};
+  const LADDERS = {1:38,4:14,9:31,21:42,28:84,36:44,51:67,71:91,80:100};
+  const FACES = ["1","2","3","4","5","6"];
+  const API = "/game-api";
+  const MAIN = "MAIN";
+  const SESSION = "ludo-session-MAIN";
+  const $ = id => document.getElementById(id);
+
+  const grid = $("grid"), svg = $("svg"), msg = $("msg"), die = $("die");
+  const rollBtn = $("roll"), resetBtn = $("reset");
+  const waiting = $("waiting"), game = $("game");
+  const toastEl = $("toast");
+
+  let room = "", token = "", me = -1, state = null;
+  let appliedVersion = -1, applying = false, pending = null, busy = false;
+  let pollTimer = null, retryTimer = null, joining = false, toastTimer = null;
+
+  /* ---------- board ---------- */
+  function pos(n) {
+    if (n < 1) return {x:5, y:95};
+    const r = Math.floor((n-1)/10), c0 = (n-1)%10, c = r%2 ? 9-c0 : c0;
+    return {x:c*10+5, y:(9-r)*10+5};
+  }
+  for (let row=0; row<10; row++) for (let col=0; col<10; col++) {
+    const r = 9-row, n = r*10 + (r%2 ? 9-col : col) + 1;
+    const d = document.createElement("div");
+    d.className = "cell"; d.textContent = n;
+    d.style.background = (row+col)%2 ? "var(--c2)" : "var(--c1)";
+    grid.appendChild(d);
+  }
+  function ns(t, a) {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", t);
+    for (const k in a) e.setAttribute(k, a[k]);
+    return e;
+  }
+  for (const s in LADDERS) {
+    const a = pos(+s), b = pos(LADDERS[s]);
+    const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy), nx=-dy/L*1.3, ny=dx/L*1.3;
+    [[1],[-1]].forEach(([k]) => svg.appendChild(ns("line", {
+      x1:a.x+nx*k, y1:a.y+ny*k, x2:b.x+nx*k, y2:b.y+ny*k,
+      stroke:"var(--lad)", "stroke-width":1.1, "stroke-linecap":"round"
+    })));
+    for (let i=1; i<L/4; i++) {
+      const t=i*4/L;
+      svg.appendChild(ns("line", {
+        x1:a.x+dx*t+nx, y1:a.y+dy*t+ny, x2:a.x+dx*t-nx, y2:a.y+dy*t-ny,
+        stroke:"var(--lad)", "stroke-width":.9
+      }));
+    }
+  }
+  for (const s in SNAKES) {
+    const a = pos(+s), b = pos(SNAKES[s]);
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, dx=b.x-a.x, dy=b.y-a.y;
+    const L=Math.hypot(dx,dy), nx=-dy/L*7, ny=dx/L*7;
+    svg.appendChild(ns("path", {
+      d:`M${a.x} ${a.y} C${a.x+(mx-a.x)*.2+nx} ${a.y+(my-a.y)*.2+ny} ${mx-nx} ${my-ny} ${b.x} ${b.y}`,
+      fill:"none", stroke:"var(--snake)", "stroke-width":2.2, "stroke-linecap":"round", opacity:.9
+    }));
+    svg.appendChild(ns("circle", {cx:a.x, cy:a.y, r:2.2, fill:"var(--snake)"}));
+    svg.appendChild(ns("circle", {cx:a.x-.7, cy:a.y-.5, r:.45, fill:"#fff"}));
+    svg.appendChild(ns("circle", {cx:a.x+.7, cy:a.y-.5, r:.45, fill:"#fff"}));
+  }
+
+  function place(i, n) {
+    const p = pos(n), off = i ? 1.7 : -1.7;
+    const t = $("t" + (i+1));
+    t.style.left = (p.x + off) + "%";
+    t.style.top = p.y + "%";
+    const s = $("s" + (i+1));
+    if (s) s.textContent = n >= 100 ? "Winner!" : (n ? "Square " + n : "Start");
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ---------- helpers ---------- */
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3600);
+  }
+  function saveSession() {
+    try { localStorage.setItem(SESSION, JSON.stringify({token, me})); } catch (e) {}
+  }
+  function loadSession() {
+    try { const raw = localStorage.getItem(SESSION); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  function clearSession() {
+    try { localStorage.removeItem(SESSION); } catch (e) {}
+  }
+  async function api(path, body) {
+    const opt = body === undefined ? {} : {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    };
+    const res = await fetch(API + path, Object.assign({cache: "no-store"}, opt));
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      const err = new Error(data.error || ("Request failed (" + res.status + ")"));
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+  function playerName(i) {
+    if (i === me) return "You";
+    const p = state && state.players && state.players[i];
+    return p && p.name ? p.name : ("Player " + (i + 1));
+  }
+
+  /* ---------- auto join ---------- */
+  async function autoJoin() {
+    if (joining) return;
+    joining = true;
+    clearTimeout(pollTimer);
+    clearTimeout(retryTimer);
+    const saved = loadSession();
+    waiting.hidden = false;
+    game.hidden = true;
+    $("wait-title").textContent = "You're in.";
+    $("wait-text").textContent = saved ? "Reconnecting…" : "Joining…";
+    $("wait-msg").textContent = "";
+    try {
+      const d = await api("/join", {
+        room: MAIN,
+        token: saved ? saved.token : "",
+        name: (localStorage.getItem("ludo-name") || "")
+      });
+      room = d.room; token = d.token; me = d.player;
+      saveSession();
+      $("leave").hidden = true;
+      if (d.state) onState(d.state);
+      startPolling();
+    } catch (e) {
+      waiting.hidden = false;
+      game.hidden = true;
+      $("leave").hidden = true;
+      $("wait-title").textContent = "Waiting…";
+      $("wait-text").textContent = e.message;
+      $("wait-msg").textContent = "Trying again automatically…";
+      retryTimer = setTimeout(autoJoin, 5000);
+    } finally {
+      joining = false;
+    }
+  }
+
+  function startPolling() {
+    clearTimeout(pollTimer);
+    const tick = async () => {
+      if (!room) return;
+      try {
+        const d = await api("/state?room=" + encodeURIComponent(room) + "&token=" + encodeURIComponent(token));
+        if (d.state) onState(d.state);
+      } catch (e) {
+        if (e.status === 404) {
+          clearTimeout(pollTimer);
+          room = ""; token = ""; me = -1; clearSession();
+          autoJoin();
+          return;
+        }
+      }
+      pollTimer = setTimeout(tick, 750);
+    };
+    tick();
+  }
+
+  /* ---------- state ---------- */
+  function onState(st) {
+    if (applying) { pending = st; return; }
+    applyState(st);
+  }
+
+  async function applyState(st) {
+    applying = true;
+    try {
+      if (st.version < appliedVersion) return;
+      const prev = appliedVersion;
+      appliedVersion = st.version;
+      state = st;
+      if (st.you >= 0) me = st.you;
+
+      if (!st.both) {
+        waiting.hidden = false;
+        game.hidden = true;
+        $("leave").hidden = true;
+        $("wait-title").textContent = me >= 0 ? ("You're Player " + (me + 1) + ".") : "You're in.";
+        $("wait-text").textContent = "Waiting for the other player…";
+        $("wait-msg").textContent = "";
+        applying = false;
+        return;
+      }
+
+      waiting.hidden = true;
+      game.hidden = false;
+      $("leave").hidden = false;
+
+      if (prev >= 0 && st.version > prev && st.move && st.move.player >= 0) {
+        await animateMove(st.move);
+      }
+      place(0, st.pos[0]);
+      place(1, st.pos[1]);
+      applying = false;
+      syncUI(st);
+    } finally {
+      applying = false;
+      if (pending) {
+        const p = pending; pending = null;
+        onState(p);
+      }
+    }
+  }
+
+  async function animateMove(m) {
+    if (m.kind === "overshoot" || !m.path || !m.path.length) return;
+    for (const step of m.path) {
+      place(m.player, step);
+      await wait(130);
+    }
+    if (m.jump !== null && m.jump !== undefined) {
+      await wait(220);
+      place(m.player, m.jump);
+    }
+    await wait(120);
+  }
+
+  function syncUI(st) {
+    die.textContent = st.last_roll ? FACES[st.last_roll - 1] : "🎲";
+    const myTurn = st.both && st.turn === me && st.winner === null && me >= 0;
+    rollBtn.disabled = !myTurn || applying || busy;
+
+    $("n1").textContent = playerName(0);
+    $("n2").textContent = playerName(1);
+    for (const i of [0, 1]) {
+      const p = st.players[i];
+      const s = $("s" + (i + 1));
+      if (!p) s.textContent = "Waiting…";
+      else if (st.winner === i) s.textContent = "Winner!";
+      else if (!p.connected) s.textContent = "offline";
+      else s.textContent = st.pos[i] ? ("Square " + st.pos[i]) : "Start";
+      $("p" + (i + 1)).classList.toggle("on", st.turn === i && st.winner === null);
+    }
+
+    if (st.winner !== null) {
+      msg.textContent = st.winner === me ? "You win! 🎉" : (playerName(st.winner) + " wins. 💫");
+      resetBtn.hidden = false;
+    } else if (myTurn) {
+      msg.textContent = "Your turn — roll the die.";
+      resetBtn.hidden = true;
+    } else {
+      const p = st.players[st.turn];
+      const who = playerName(st.turn);
+      msg.textContent = p && !p.connected ? (who + " is offline — waiting…") : ("Waiting for " + who + "…");
+      resetBtn.hidden = true;
+    }
+
+    const badge = $("turnbadge");
+    badge.textContent = st.winner !== null ? "finished" : (myTurn ? "your turn" : "their turn");
+    $("log").innerHTML = "";
+    (st.log || []).slice().reverse().forEach(line => {
+      const d = document.createElement("div");
+      d.textContent = line;
+      $("log").appendChild(d);
+    });
+  }
+
+  /* ---------- actions ---------- */
+  async function doRoll() {
+    if (!room || busy || applying) return;
+    busy = true;
+    rollBtn.disabled = true;
+    try {
+      const d = await api("/roll", {room, token});
+      if (d.state) onState(d.state);
+    } catch (e) {
+      toast(e.message);
+      try {
+        const d = await api("/state?room=" + encodeURIComponent(room) + "&token=" + encodeURIComponent(token));
+        if (d.state) onState(d.state);
+      } catch (e2) {}
+    } finally {
+      busy = false;
+      if (state) syncUI(state);
+    }
+  }
+
+  async function doReset() {
+    if (!room) return;
+    resetBtn.disabled = true;
+    try {
+      const d = await api("/reset", {room, token});
+      if (d.state) onState(d.state);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      resetBtn.disabled = false;
+    }
+  }
+
+  async function leaveGame() {
+    try {
+      if (room && token) await api("/leave", {room, token});
+    } catch (e) {}
+    clearSession();
+    location.href = "./";
+  }
+
+  /* ---------- boot ---------- */
+  rollBtn.addEventListener("click", doRoll);
+  resetBtn.addEventListener("click", doReset);
+  $("leave").addEventListener("click", leaveGame);
+  $("leave-wait").addEventListener("click", leaveGame);
+  $("retry").addEventListener("click", autoJoin);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && room && !applying) {
+      api("/state?room=" + encodeURIComponent(room) + "&token=" + encodeURIComponent(token))
+        .then(d => { if (d.state) onState(d.state); })
+        .catch(() => {});
+    }
+  });
+
+  // Remove any old cached shell from previous versions.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+  }
+
+  autoJoin();
+})();
+</script>
+</body>
+</html>
